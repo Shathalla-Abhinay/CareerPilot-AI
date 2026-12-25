@@ -28,6 +28,7 @@ if (!sessionSecret) throw new Error("SESSION_SECRET must be set in production.")
 fs.mkdirSync(dir, { recursive: true });
 if (!fs.existsSync(file)) fs.writeFileSync(file, "[]");
 if (!fs.existsSync(usersFile)) fs.writeFileSync(usersFile, "[]");
+fs.mkdirSync(path.join(dir, "sessions"), { recursive: true });
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "1mb" }));
