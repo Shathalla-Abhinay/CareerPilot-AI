@@ -10,7 +10,10 @@ An AI-powered career assistant with separate user accounts. Each person creates 
 - Private application tracker: every list, update and delete is scoped to the signed-in user on the server
 - PDF/DOCX resume upload with automatic text extraction (5 MB limit; processed in memory)
 - Resume-to-job matching, skill-gap analysis and interview questions
-- Optional Google Gemini integration with local rules-based fallback
+- Optional Google Gemini integration with local rules-based resume-analysis fallback
+- ROCKY multilingual AI career assistant (English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali and Urdu)
+- ROCKY can explain career paths, skill gaps, resumes, projects and interview preparation in the selected language
+- Responsive cinematic dashboard with a floating ROCKY chat panel
 - Responsive login screen and career dashboard
 
 ## Tech stack
@@ -31,7 +34,7 @@ PORT=3000
 SESSION_SECRET=replace_with_a_long_random_secret
 GEMINI_API_KEY=your_key_here
 ```
-The Gemini key is optional. For local development, the app has a development-only fallback session secret; always set your own secret for deployment.
+The Gemini key enables live resume analysis and ROCKY's multilingual AI replies. Without it, resume matching still works with local rules, but ROCKY chat returns setup instructions. Get a key from Google AI Studio: https://aistudio.google.com/app/apikey. For local development, the app has a development-only fallback session secret; always set your own secret for deployment.
 ```bash
 npm start
 ```
@@ -56,6 +59,7 @@ Open http://localhost:3000. Run automated tests with `npm test`.
 | GET | /api/health | Health check |
 | POST | /api/resume/parse | Extract PDF/DOCX text (login required) |
 | POST | /api/analyze | Analyse resume against job description (login required) |
+| POST | /api/rocky/chat | Ask ROCKY a question in a supported language (login required; Gemini API key required) |
 | GET/POST | /api/applications | List/add own applications (login required) |
 | PATCH/DELETE | /api/applications/:id | Update/delete own application (login required) |
 
