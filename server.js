@@ -12,7 +12,7 @@ const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
 const { analyzeWithRules, normalizeAnalysis } = require("./src/analyzer");
-const { askGemini } = require("./src/gemini");
+const { askGemini, askRocky } = require("./src/gemini");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -164,6 +164,34 @@ app.post("/api/analyze", async (req, res) => {
     } else result = analyzeWithRules(resume, jobDescription);
     res.json({ ...normalizeAnalysis(result), source });
   } catch (error) { console.error(error); res.status(500).json({ error: "Could not analyze these details." }); }
+});
+
+
+const rockyLimiter = rateLimit({ windowMs: 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false, message: { error: "ROCKY is taking a short break. Please try again in a minute." } });
+app.post("/api/rocky/chat", rockyLimiter, async (req, res) => {
+  const question = clean(req.body.question, 1500);
+  const language = clean(req.body.language, 20);
+  const context = clean(req.body.context, 5000);
+  const supportedLanguages = ["English", "Telugu", "Hindi", "Tamil", "Kannada"];
+  if (question.length < 2) return res.status(400).json({ error: "Please enter a question for ROCKY." });
+  if (!supportedLanguages.includes(language)) return res.status(400).json({ error: "Please choose a supported chat language." });
+  if (!process.env.GEMINI_API_KEY) {
+    const fallback = {
+      English: "ROCKY needs a Gemini API key to answer your question. Add GEMINI_API_KEY to your local .env file, restart CareerPilot AI, and try again. You can still explore Resume Studio, Career Roadmap and Interview Lab.",
+      Telugu: "మీ ప్రశ్నలకు సమాధానం ఇవ్వడానికి ROCKY కి Gemini API key అవసరం. మీ .env ఫైల్‌లో GEMINI_API_KEY జోడించి, CareerPilot AI ని మళ్లీ ప్రారంభించండి.",
+      Hindi: "आपके सवालों का जवाब देने के लिए ROCKY को Gemini API key चाहिए। अपनी .env फ़ाइल में GEMINI_API_KEY जोड़ें और CareerPilot AI को फिर से शुरू करें।",
+      Tamil: "உங்கள் கேள்விகளுக்கு பதிலளிக்க ROCKY-க்கு Gemini API key தேவை. உங்கள் .env கோப்பில் GEMINI_API_KEY சேர்த்து CareerPilot AI-ஐ மீண்டும் தொடங்கவும்.",
+      Kannada: "ನಿಮ್ಮ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಲು ROCKYಗೆ Gemini API key ಅಗತ್ಯವಿದೆ. ನಿಮ್ಮ .env ಕಡತದಲ್ಲಿ GEMINI_API_KEY ಸೇರಿಸಿ CareerPilot AI ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ."
+    };
+    return res.status(503).json({ error: fallback[language] });
+  }
+  try {
+    const answer = await askRocky(question, language, context);
+    res.json({ answer, language, assistant: "ROCKY" });
+  } catch (error) {
+    console.error("ROCKY chat failed:", error.message);
+    res.status(502).json({ error: "ROCKY could not respond just now. Please try again." });
+  }
 });
 
 // Every tracker query is scoped to the authenticated account on the server.
