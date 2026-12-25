@@ -172,7 +172,7 @@ app.post("/api/rocky/chat", rockyLimiter, async (req, res) => {
   const question = clean(req.body.question, 1500);
   const language = clean(req.body.language, 20);
   const context = clean(req.body.context, 5000);
-  const supportedLanguages = ["English", "Telugu", "Hindi", "Tamil", "Kannada"];
+  const supportedLanguages = ["English", "Telugu", "Hindi", "Tamil", "Kannada", "Malayalam", "Marathi", "Bengali", "Urdu"];
   if (question.length < 2) return res.status(400).json({ error: "Please enter a question for ROCKY." });
   if (!supportedLanguages.includes(language)) return res.status(400).json({ error: "Please choose a supported chat language." });
   if (!process.env.GEMINI_API_KEY) {
@@ -181,7 +181,11 @@ app.post("/api/rocky/chat", rockyLimiter, async (req, res) => {
       Telugu: "మీ ప్రశ్నలకు సమాధానం ఇవ్వడానికి ROCKY కి Gemini API key అవసరం. మీ .env ఫైల్‌లో GEMINI_API_KEY జోడించి, CareerPilot AI ని మళ్లీ ప్రారంభించండి.",
       Hindi: "आपके सवालों का जवाब देने के लिए ROCKY को Gemini API key चाहिए। अपनी .env फ़ाइल में GEMINI_API_KEY जोड़ें और CareerPilot AI को फिर से शुरू करें।",
       Tamil: "உங்கள் கேள்விகளுக்கு பதிலளிக்க ROCKY-க்கு Gemini API key தேவை. உங்கள் .env கோப்பில் GEMINI_API_KEY சேர்த்து CareerPilot AI-ஐ மீண்டும் தொடங்கவும்.",
-      Kannada: "ನಿಮ್ಮ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಲು ROCKYಗೆ Gemini API key ಅಗತ್ಯವಿದೆ. ನಿಮ್ಮ .env ಕಡತದಲ್ಲಿ GEMINI_API_KEY ಸೇರಿಸಿ CareerPilot AI ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ."
+      Kannada: "ನಿಮ್ಮ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಲು ROCKYಗೆ Gemini API key ಅಗತ್ಯವಿದೆ. ನಿಮ್ಮ .env ಕಡತದಲ್ಲಿ GEMINI_API_KEY ಸೇರಿಸಿ CareerPilot AI ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.",
+      Malayalam: "നിങ്ങളുടെ ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാൻ ROCKY-ക്ക് Gemini API key ആവശ്യമാണ്. .env ഫയലിൽ GEMINI_API_KEY ചേർത്ത് CareerPilot AI വീണ്ടും ആരംഭിക്കുക.",
+      Marathi: "तुमच्या प्रश्नांची उत्तरे देण्यासाठी ROCKY ला Gemini API key आवश्यक आहे. .env फाइलमध्ये GEMINI_API_KEY जोडा आणि CareerPilot AI पुन्हा सुरू करा.",
+      Bengali: "আপনার প্রশ্নের উত্তর দিতে ROCKY-এর Gemini API key দরকার। .env ফাইলে GEMINI_API_KEY যোগ করে CareerPilot AI আবার চালু করুন।",
+      Urdu: "آپ کے سوالات کے جواب دینے کے لیے ROCKY کو Gemini API key درکار ہے۔ اپنی .env فائل میں GEMINI_API_KEY شامل کریں اور CareerPilot AI دوبارہ شروع کریں।"
     };
     return res.status(503).json({ error: fallback[language] });
   }
