@@ -1,10 +1,13 @@
 {
   "name": "careerpilot-ai",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "AI-powered career assistant with job matching, skill-gap analysis, interview preparation and application tracking.",
+  "description": "AI-powered career assistant with resume upload, job matching, skill-gap analysis, interview preparation and application tracking.",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "dev": "node --watch server.js", "test": "node --test" },
-  "engines": { "node": ">=18.0.0" },
-  "dependencies": { "dotenv": "^16.4.7", "express": "^4.21.2", "express-rate-limit": "^7.5.0", "helmet": "^8.0.0" }
+  "scripts": {"start":"node server.js","dev":"node --watch server.js","test":"node --test"},
+  "engines": {"node":">=18.0.0"},
+  "dependencies": {
+    "dotenv":"^16.4.7","express":"^4.21.2","express-rate-limit":"^7.5.0",
+    "helmet":"^8.0.0","mammoth":"^1.9.0","multer":"^1.4.5-lts.2","pdf-parse":"^1.1.1"
+  }
 }
