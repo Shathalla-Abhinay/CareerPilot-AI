@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 $("year").textContent = new Date().getFullYear();
+let activeUser = null, latestQuestions = [];
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const chips = (items, missing = false) => items?.length ? items.map((item) => `<span class="chip ${missing ? "missing" : ""}">${esc(item)}</span>`).join("") : `<span class="chip">${missing ? "No major gaps detected" : "No skills detected"}</span>`;
 const list = (items) => `<ol class="result-list">${(items || []).map((item) => `<li>${esc(item)}</li>`).join("")}</ol>`;
@@ -9,10 +10,24 @@ function showAuth(message = "") {
   $("authError").textContent = message;
 }
 function showApp(user) {
-  $("authScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
-  $("welcomeUser").textContent = "Hi, " + user.username;
+  activeUser = user; $("authScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
+  $("welcomeUser").textContent = user.username; $("userAvatar").textContent = user.username.slice(0,1).toUpperCase();
+  $("profileAvatar").textContent = user.username.slice(0,1).toUpperCase(); $("profileUsername").textContent = user.username;
+  $("profileEmail").textContent = user.email || "No email added"; navigate("overview");
   loadApplications().catch((error) => { $("applicationList").textContent = error.message; });
 }
+function navigate(view) {
+  const target = $("view-" + view); if (!target) return;
+  document.querySelectorAll(".page-view").forEach(page => page.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === view));
+  target.classList.add("active"); target.classList.remove("entering"); void target.offsetWidth; target.classList.add("entering");
+  const titles = {overview:"Overview",matcher:"AI Resume Studio",tracker:"Application Tracker",interview:"Interview Lab",profile:"My Profile"};
+  $("pageTitle").textContent = titles[view] || "Workspace"; window.scrollTo({top:0,behavior:"smooth"});
+}
+document.addEventListener("click", event => {
+  const nav = event.target.closest("[data-view]"); if (nav) { event.preventDefault(); navigate(nav.dataset.view); }
+  const go = event.target.closest("[data-go]"); if (go) navigate(go.dataset.go);
+});
 function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
@@ -80,21 +95,29 @@ $("analyzeForm").addEventListener("submit", async (event) => {
   const button = $("analyzeButton"); button.disabled = true; button.textContent = "Analysing…";
   try {
     const result = await responseData(await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume: $("resume").value, jobDescription: $("jobDescription").value }) }));
+    latestQuestions = result.questions || []; renderInterviewQuestions();
     $("emptyState").classList.add("hidden"); $("results").classList.remove("hidden");
     $("results").innerHTML = `<small>YOUR MATCH REPORT · ${esc(result.source)}</small><h3>${esc(result.level)}</h3><div class="result-score">${Number(result.score) || 0}/100</div><p>${esc(result.summary)}</p>
       <div class="result-block"><h4>✓ Skills you can demonstrate</h4><div class="chips">${chips(result.matchedSkills)}</div></div>
       <div class="result-block"><h4>＋ Skills to strengthen</h4><div class="chips">${chips(result.missingSkills, true)}</div></div>
       <div class="result-block"><h4>✧ Resume improvement ideas</h4>${list(result.suggestions)}</div>
       <div class="result-block"><h4>↗ Your next steps</h4>${list(result.nextSteps)}</div>
-      <div class="result-block"><h4>◎ Interview practice questions</h4>${list(result.questions)}</div>`;
+      <div class="result-block"><h4>◎ Interview practice questions</h4>${list(result.questions)}</div><button class="button" type="button" id="openInterview">Open Interview Lab ↗</button>`;
+    $("openInterview").addEventListener("click", () => navigate("interview"));
   } catch (error) { $("analyzeError").textContent = error.message; }
   finally { button.disabled = false; button.textContent = "Analyse my match ✦"; }
 });
+function renderInterviewQuestions() {
+  if (!latestQuestions.length) return;
+  $("interviewEmpty").classList.add("hidden"); $("interviewQuestions").classList.remove("hidden");
+  $("interviewQuestions").innerHTML = latestQuestions.map((q,i) => `<article class="question-card"><small>QUESTION ${String(i+1).padStart(2,"0")}</small><h3>${esc(q)}</h3><p>Practice with a real example from your experience. Structure your answer using Situation, Task, Action and Result.</p></article>`).join("");
+}
 async function loadApplications() {
   const items = await responseData(await fetch("/api/applications"));
-  $("appCount").textContent = items.length + " tracked"; $("totalCount").textContent = items.length;
-  $("interviewCount").textContent = items.filter((item) => item.status === "Interview").length;
-  $("offerCount").textContent = items.filter((item) => item.status === "Offer").length;
+  const interviewCount = items.filter(item => item.status === "Interview").length, offerCount = items.filter(item => item.status === "Offer").length;
+  $("appCount").textContent = items.length + " opportunities tracked"; $("totalCount").textContent = items.length;
+  $("interviewCount").textContent = interviewCount; $("offerCount").textContent = offerCount;
+  $("trackerTotal").textContent = items.length; $("trackerInterviews").textContent = interviewCount; $("trackerOffers").textContent = offerCount;
   if (!items.length) { $("applicationList").innerHTML = '<p class="empty">Your application journey starts with one entry.</p>'; return; }
   const statuses = ["Interested", "Applied", "Assessment", "Interview", "Offer", "Rejected"];
   $("applicationList").innerHTML = items.map((item) => `<article class="app-item"><div><b>${esc(item.role)} · ${esc(item.company)}</b><p>${esc(item.status)} ${item.notes ? "· " + esc(item.notes) : ""}</p></div>
