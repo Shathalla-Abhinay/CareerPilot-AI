@@ -191,3 +191,41 @@ $("applicationList").addEventListener("click", async (event) => {
   try { const data = await responseData(await fetch("/api/auth/me")); if (data.user) showApp(data.user); else showAuth(); }
   catch { showAuth("Please log in to continue."); }
 })();
+
+
+function openRocky() {
+  $("rockyPanel").classList.remove("hidden");
+  $("rockyPanel").classList.add("rocky-open");
+  setTimeout(()=>$("rockyInput").focus(),120);
+}
+function closeRocky() { $("rockyPanel").classList.add("hidden"); $("rockyPanel").classList.remove("rocky-open"); }
+$("rockyLauncher").addEventListener("click",openRocky);
+$("openRockyNav").addEventListener("click",openRocky);
+$("rockyClose").addEventListener("click",closeRocky);
+document.querySelectorAll("[data-rocky-prompt]").forEach(button=>button.addEventListener("click",()=>{
+  $("rockyInput").value=button.dataset.rockyPrompt; $("rockyInput").focus();
+}));
+function addRockyMessage(message, who) {
+  const item=document.createElement("div");
+  item.className="rocky-message "+(who==="user"?"rocky-user":"rocky-bot");
+  const label=document.createElement("b"); label.textContent=who==="user"?"YOU":"ROCKY";
+  const body=document.createElement("p"); body.textContent=message;
+  item.append(label,body); $("rockyMessages").append(item); $("rockyMessages").scrollTop=$("rockyMessages").scrollHeight;
+  return item;
+}
+$("rockyForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const question=$("rockyInput").value.trim(); if(!question) return;
+  const language=$("rockyLanguage").value;
+  addRockyMessage(question,"user"); $("rockyInput").value="";
+  const pending=addRockyMessage("Thinking through your question…","bot");
+  $("rockySend").disabled=true;
+  const context=latestAnalysis?JSON.stringify({score:latestAnalysis.score,matchedSkills:latestAnalysis.matchedSkills,missingSkills:latestAnalysis.missingSkills,summary:latestAnalysis.summary,role: $("jobDescription").value.slice(0,1200)}):"";
+  try {
+    const response=await fetch("/api/rocky/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,language,context})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error||"ROCKY could not respond.");
+    pending.querySelector("p").textContent=data.answer;
+  } catch(error) { pending.querySelector("p").textContent=error.message; }
+  finally { $("rockySend").disabled=false; $("rockyMessages").scrollTop=$("rockyMessages").scrollHeight; }
+});
